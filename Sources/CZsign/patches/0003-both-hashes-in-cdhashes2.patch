@@ -1,0 +1,133 @@
+Both code directories in CDHashes2
+
+The signed attribute 1.2.840.113635.100.9.2 names every code directory by its whole hash. With a SHA-1 and a SHA-256 one,
+GenerateCMS listed only the SHA-256 hash, and codesign called the signature invalid. It now gets one value for each, SHA-1
+first, as Apple's own signatures have it.
+
+---
+--- a/src/openssl.cpp
++++ b/src/openssl.cpp
+@@ -276,14 +276,14 @@
+ 	return false;
+ }
+ 
+-void* ZSignAsset::GenerateASN1Type(const string& value)
++void* ZSignAsset::GenerateASN1Type(const string& algorithm, const string& value)
+ {
+ 	long errline = -1;
+ 	char* genstr = NULL;
+ 	BIO* ldapbio = BIO_new(BIO_s_mem());
+ 	CONF* cnf = NCONF_new(NULL);
+ 	ASN1_TYPE* ret = NULL;
+-	string a = "asn1=SEQUENCE:A\n[A]\nC=OBJECT:sha256\nB=FORMAT:HEX,OCT:" + value + "\n";
++	string a = "asn1=SEQUENCE:A\n[A]\nC=OBJECT:" + algorithm + "\nB=FORMAT:HEX,OCT:" + value + "\n";
+ 
+ 	if (NULL == ldapbio || NULL == cnf) {
+ 		ZLog::Error(">>> NCONF_new failed\n");
+@@ -462,15 +462,6 @@
+ 	}
+ 
+ 	// add CDHashes
+-	static const char hex_upper[] = "0123456789ABCDEF";
+-	string sha256;
+-	sha256.reserve(strAltnateCodeDirectorySlot256.size() * 2);
+-	for (size_t i = 0; i < strAltnateCodeDirectorySlot256.size(); i++) {
+-		uint8_t c = (uint8_t)strAltnateCodeDirectorySlot256[i];
+-		sha256 += hex_upper[c >> 4];
+-		sha256 += hex_upper[c & 0x0F];
+-	}
+-
+ 	ASN1_OBJECT* obj2 = OBJ_txt2obj("1.2.840.113635.100.9.2", 1);
+ 	if (!obj2) {
+ 		return CMSError();
+@@ -482,12 +473,35 @@
+ 	}
+ 	X509_ATTRIBUTE_set1_object(attr, obj2);
+ 
+-	ASN1_TYPE* type_256 = (ASN1_TYPE*)GenerateASN1Type(sha256);
+-	if (!type_256) {
+-		return CMSError();
++	// One value per CodeDirectory, SHA-1 before SHA-256, like Apple's codesign. The SHA-1 hash is empty when there is no
++	// SHA-1 CodeDirectory.
++	static const char hex_upper[] = "0123456789ABCDEF";
++	const pair<const char*, const string*> arrCDHashes[] = {
++		{"sha1", &strCodeDirectorySlotSHA1}, {"sha256", &strAltnateCodeDirectorySlot256}
++	};
++	for (const auto& [szAlgorithm, pHash] : arrCDHashes) {
++		if (pHash->empty()) {
++			continue;
++		}
++		string strHex;
++		strHex.reserve(pHash->size() * 2);
++		for (size_t i = 0; i < pHash->size(); i++) {
++			uint8_t c = (uint8_t)(*pHash)[i];
++			strHex += hex_upper[c >> 4];
++			strHex += hex_upper[c & 0x0F];
++		}
++		ASN1_TYPE* type = (ASN1_TYPE*)GenerateASN1Type(szAlgorithm, strHex);
++		if (!type) {
++			return CMSError();
++		}
++		// Adds a value to the attribute's set.
++		int addHash = X509_ATTRIBUTE_set1_data(attr, V_ASN1_SEQUENCE,
++			ASN1_STRING_get0_data(type->value.asn1_string), ASN1_STRING_length(type->value.asn1_string));
++		ASN1_TYPE_free(type);
++		if (!addHash) {
++			return CMSError();
++		}
+ 	}
+-	X509_ATTRIBUTE_set1_data(attr, V_ASN1_SEQUENCE,
+-		ASN1_STRING_get0_data(type_256->value.asn1_string), ASN1_STRING_length(type_256->value.asn1_string));
+ 	int addHashSHA = CMS_signed_add1_attr(si, attr);
+ 	if (!addHashSHA) {
+ 		return CMSError();
+@@ -515,7 +529,6 @@
+ 
+ 	strCMSOutput.clear();
+ 	strCMSOutput.append(bptr->data, bptr->length);
+-	ASN1_TYPE_free(type_256);
+ 	sk_X509_pop_free(otherCerts, X509_free); // CMS_sign holds its own references
+ 	return (!strCMSOutput.empty());
+ }
+--- a/src/openssl.h
++++ b/src/openssl.h
+@@ -44,7 +44,7 @@
+ 	// Returns the embedded WWDR intermediate (G1-G8) whose subject name hash
+ 	// matches uIssuerHash, or NULL. Shared by signing and certificate check.
+ 	static const char*	WWDRIntermediatePEM(unsigned long uIssuerHash);
+-	static void*	GenerateASN1Type(const string& value);
++	static void*	GenerateASN1Type(const string& algorithm, const string& value);
+ 	static bool		GetCertInfo(void* pcert, jvalue& jvCertInfo);
+ 	static bool		GetCMSInfo(uint8_t* pCMSData, uint32_t uCMSLength, jvalue& jvOutput);
+ 	static bool		GetCMSContent(const string& strCMSDataInput, string& strContentOutput);
+--- a/src/signing.cpp
++++ b/src/signing.cpp
+@@ -693,11 +693,11 @@
+ 	//   "best" hash. For dual-hash builds (SHA1+SHA256) the primary CD uses SHA1
+ 	//   directly (20 bytes) and the alternate uses SHA256 truncated to 20.
+ 	//   For SHA256-only builds the single entry uses SHA256 truncated to 20.
+-	// - CDHashes2 attribute: full hash (32 bytes for SHA256) of each CD wrapped
+-	//   in `SEQUENCE { OID sha256, OCTET STRING hash }`. The current
+-	//   GenerateCMS() implementation consumes a single `strAltnateCodeDirectorySlot256`
+-	//   string for this attribute -- when there is no alternate CD we pass the
+-	//   SHA256 of the primary CD instead of SHA256(empty).
++	// - CDHashes2 attribute: full hash of each CD wrapped in
++	//   `SEQUENCE { OID sha1 or sha256, OCTET STRING hash }`. GenerateCMS() takes
++	//   the SHA1 of the primary CD (empty when there is no SHA1 CD) and one SHA256
++	//   -- when there is no alternate CD that is the SHA256 of the primary CD
++	//   instead of SHA256(empty).
+ 	const bool bHasAlternate = !strAltnateCodeDirectorySlot.empty();
+ 
+ 	jvalue jvHashes;
+@@ -727,8 +727,10 @@
+ 	// alternate -- the latter is rejected by Apple's verifier.
+ 	const string& strCDHashes2 = bHasAlternate ? strAltnateCD_SHA256 : strPrimaryCD_SHA256;
+ 
++	const string strCDHashes2SHA1 = bHasAlternate ? strCodeDirectorySlotSHA1 : "";
++
+ 	string strCMSData;
+-	if (!pSignAsset->GenerateCMS(strCodeDirectorySlot, strCDHashesPlist, strCodeDirectorySlotSHA1, strCDHashes2, strCMSData)) {
++	if (!pSignAsset->GenerateCMS(strCodeDirectorySlot, strCDHashesPlist, strCDHashes2SHA1, strCDHashes2, strCMSData)) {
+ 		return false;
+ 	}
+ 

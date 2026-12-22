@@ -1,0 +1,66 @@
+Ouroboros
+Copyright 2026 Blackpaw Studio
+
+This product is licensed under the Apache License, Version 2.0; the full text is in LICENSE.
+
+Third-party components
+======================
+
+The license texts are in ThirdPartyLicenses/.
+
+In this repository
+------------------
+
+zsign (MIT) - https://github.com/zhlynn/zsign
+  Vendored at the commit named in Sources/CZsign/UPSTREAM.md, with one patch.
+  Copyright (c) 2026 zhlynn.
+  zsign-LICENSE.txt
+
+Toolchain/patches/ holds changes to the Swift and LLVM sources. Each patch is offered under the license of the project
+it applies to.
+
+In the release assets
+---------------------
+
+ToolchainKit.xcframework is the Swift 6.4.2 compiler and the lld linker built as static libraries, with a small C shim
+from this repository (Toolchain/Shim). It was built with the two patches in Toolchain/patches. It contains:
+
+  Swift compiler (Apache-2.0 with Runtime Library Exception) - https://github.com/swiftlang/swift
+    swift-LICENSE.txt
+  swift-syntax (Apache-2.0 with Runtime Library Exception) - https://github.com/swiftlang/swift-syntax
+    swift-syntax-LICENSE.txt
+  swift-experimental-string-processing (Apache-2.0 with Runtime Library Exception)
+    https://github.com/swiftlang/swift-experimental-string-processing
+    swift-experimental-string-processing-LICENSE.txt
+  LLVM, Clang and lld (Apache-2.0 with LLVM Exceptions) - https://github.com/swiftlang/llvm-project
+    llvm-LICENSE.txt, clang-LICENSE.txt, lld-LICENSE.txt
+  cmark-gfm (BSD-2-Clause and others) - https://github.com/swiftlang/swift-cmark
+    cmark-gfm-COPYING.txt
+
+  LLVM's support library includes code under its own terms:
+
+    Henry Spencer's regex library - llvm-regex-COPYRIGHT.txt
+    BLAKE3 (CC0-1.0 or Apache-2.0) - BLAKE3-LICENSE.txt
+    xxHash (BSD-2-Clause), Copyright (C) 2012-2023 Yann Collet - xxHash-LICENSE.txt
+    Unicode's ConvertUTF, Copyright (C) 1991-2015 Unicode, Inc. - Unicode-ConvertUTF-LICENSE.txt
+
+ClangHeaders.zip is Clang's builtin headers from the same LLVM build (clang-LICENSE.txt).
+
+OpenSSL.xcframework is OpenSSL 3.6.5 (Apache-2.0) - https://github.com/openssl/openssl
+  Redistributed unchanged from the build at https://github.com/krzyzanowskim/OpenSSL (release 3.6.5000).
+  OpenSSL-LICENSE.txt
+
+Fetched by Swift Package Manager
+--------------------------------
+
+These are not in this repository or its release assets. They are linked into an app that uses Ouroboros.
+
+AgentKit (Apache-2.0), Copyright 2026 Blackpaw Studio - https://github.com/blackpaw-studio/agentkit-swift
+SwiftSoup (MIT), Copyright (c) 2009-2025 Jonathan Hedley, 2016-2025 Nabil Chatbi - https://github.com/scinfu/SwiftSoup
+  SwiftSoup-LICENSE.txt
+
+Not distributed
+---------------
+
+Scripts/setup.sh takes Apple's macro plugins, compiler runtime (libclang_rt) and simulator SDK slice from your own Xcode.
+They are Apple's: do not redistribute them.

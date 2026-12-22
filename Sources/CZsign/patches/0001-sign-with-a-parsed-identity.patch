@@ -1,0 +1,59 @@
+Sign with a parsed identity and no provisioning profile
+
+ZSignAsset::Init only signs with a certificate when it also gets a provisioning profile, which it reads the team ID and
+the entitlements from. A library loaded into an app has neither: the app's own profile covers it. InitWithIdentity takes
+the key, the certificate, its CA chain and the team ID instead, already parsed, so nothing is read from a file.
+
+---
+diff --git a/src/openssl.cpp b/src/openssl.cpp
+index aca1b6b..0b790b5 100644
+--- a/src/openssl.cpp
++++ b/src/openssl.cpp
+@@ -959,6 +959,31 @@ bool ZSignAsset::Init(
+ 	return true;
+ }
+ 
++bool ZSignAsset::InitWithIdentity(void* pkey, void* cert, void* caCerts, const string& strTeamId)
++{
++	if (NULL == pkey || NULL == cert || strTeamId.empty()) {
++		ZLog::Error(">>> Incomplete signing identity!\n");
++		return false;
++	}
++
++	if (!X509_check_private_key((X509*)cert, (EVP_PKEY*)pkey)) {
++		ZLog::Error(">>> Can't find paired certificate and private key!\n");
++		return false;
++	}
++
++	if (!GetCertSubjectCN(cert, m_strSubjectCN)) {
++		ZLog::Error(">>> Can't find paired certificate subject common name!\n");
++		return false;
++	}
++
++	m_bAdhoc = false;
++	m_strTeamId = strTeamId;
++	m_evpPKey = pkey;
++	m_x509Cert = cert;
++	m_caCerts = caCerts;
++	return true;
++}
++
+ bool ZSignAsset::GenerateCMS(const string& strCDHashData, const string& strCDHashesPlist, const string& strCodeDirectorySlotSHA1, const string& strAltnateCodeDirectorySlot256, string& strCMSOutput)
+ {
+ 	return GenerateCMS((X509*)m_x509Cert, (EVP_PKEY*)m_evpPKey, strCDHashData, strCDHashesPlist, strCodeDirectorySlotSHA1, strAltnateCodeDirectorySlot256, strCMSOutput);
+diff --git a/src/openssl.h b/src/openssl.h
+index e7cb867..97553a1 100644
+--- a/src/openssl.h
++++ b/src/openssl.h
+@@ -16,6 +16,11 @@ public:
+ 				bool bSHA256Only,
+ 				bool bSingleBinary);
+ 
++	// Signs with an identity that is already parsed, without a provisioning profile.
++	// pkey is an EVP_PKEY*, cert its X509*, caCerts a STACK_OF(X509)* or NULL.
++	// The asset only borrows them: they must outlive it.
++	bool InitWithIdentity(void* pkey, void* cert, void* caCerts, const string& strTeamId);
++
+ 	bool GenerateCMS(const string& strCDHashData, 
+ 						const string& strCDHashesPlist, 
+ 						const string& strCodeDirectorySlotSHA1, 

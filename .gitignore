@@ -1,0 +1,9 @@
+# Symlinks made by Scripts/link-local-binaries.sh
+/Binaries/
+/work/
+.build/
+.swiftpm/
+*.xcodeproj/
+.DS_Store
+__pycache__/
+Package.resolved
