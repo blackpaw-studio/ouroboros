@@ -31,7 +31,7 @@ Scripts/setup.sh
 - `macro-plugins/`: your Xcode's macro plugins, retagged for iOS and the simulator. They are Apple's, so do not redistribute them;
 - `slice/`: a small slice of your Xcode's simulator SDK.
 
-It takes several minutes. Swift Package Manager downloads the compiler (`ToolchainKit.xcframework`) and OpenSSL from the release when it resolves the package.
+It takes about 20–30 minutes; it builds the simulator SDK slice. Swift Package Manager downloads the compiler (`ToolchainKit.xcframework`) and OpenSSL from the release when it resolves the package.
 
 ## Run the Demo
 

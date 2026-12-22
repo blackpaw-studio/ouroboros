@@ -8,7 +8,7 @@
 # usage: Scripts/setup.sh
 # env: OUROBOROS_INPUTS (where they go, default <repo>/work/dist; its three folders are deleted and remade)
 #      OUROBOROS_CLANG_HEADERS_ZIP (use this local ClangHeaders.zip, unverified, instead of downloading it)
-# Needs Xcode 27.2 (select it with xcode-select or DEVELOPER_DIR). Takes several minutes; run it under `heavy` if you have it.
+# Needs Xcode 27.2 (select it with xcode-select or DEVELOPER_DIR). Takes about 20–30 minutes (it builds the simulator SDK slice); run it under `heavy` if you have it.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${OUROBOROS_INPUTS:-$ROOT/work/dist}
