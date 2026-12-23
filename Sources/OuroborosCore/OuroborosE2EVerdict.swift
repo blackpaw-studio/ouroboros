@@ -69,7 +69,7 @@ public struct OuroborosE2EVerdict: Equatable, Sendable {
         var screen: Int? = nil
         for (index, edit) in run.edits.enumerated() {
             let label = "Build \(index + 1) (\(edit.kind.rawValue))"
-            if let message = edit.message, message.hasPrefix("\(ReloadStep.load.rawValue):") {
+            if let message = edit.message.map(ReloadFailure.unmarked), message.hasPrefix("\(ReloadStep.load.rawValue):") {
                 failures.append("\(label): loader error: \(message)")
             }
             if edit.storedValue != run.expectedStoredValue {

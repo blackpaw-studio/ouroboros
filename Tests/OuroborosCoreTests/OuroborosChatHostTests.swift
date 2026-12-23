@@ -127,6 +127,11 @@ struct OuroborosChatHostTests {
         #expect(notice.contains("compiled"))
         #expect(notice.hasSuffix(reason))
         #expect(fixture.host.notices.count == 1)
+
+        let card = try #require(fixture.model.outcomeSummary)
+        #expect(card.title == "Couldn't Load")
+        #expect(card.message.contains("compiled"))
+        #expect(card.detail == "\(step.rawValue): \(reason)")
     }
 
     @Test(arguments: [AgentBuildResult.succeeded, .unavailable(ReloadFailure.reason(.compile, "no SDK")),

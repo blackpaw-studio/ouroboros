@@ -250,7 +250,7 @@ final class OuroborosSession {
         let failure: String? = switch result {
         case .succeeded: nil
         case .failed(let errors): errors.first.map(\.message) ?? "It didn't compile."
-        case .unavailable(let message): message
+        case .unavailable(let message): ReloadFailure.unmarked(message)
         @unknown default: "It didn't compile."
         }
         guard let failure else { return }

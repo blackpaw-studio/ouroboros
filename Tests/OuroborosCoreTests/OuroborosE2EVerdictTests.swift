@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import AgentKit
 import Foundation
 import Testing
 @testable import OuroborosCore
@@ -33,6 +34,16 @@ struct OuroborosE2EVerdictTests {
 
         #expect(!verdict.passed)
         #expect(verdict.failures.contains { $0.contains("loader error") && $0.contains("code signature invalid") })
+    }
+
+    @Test func aLoaderErrorMarkedAsUnrunnableFailsTheRun() {
+        let message = AgentUnrunnableBuild.reason("load: dlopen(Edit9.dylib): code signature invalid")
+        let loaderError = Edit(kind: .change, result: .unavailable, message: message,
+                               diagnosticCount: 0, screenEdit: 8, storedValue: 7, totalMs: nil)
+
+        let verdict = OuroborosE2EVerdict.judge(replacing(8, with: loaderError))
+
+        #expect(verdict.failures.contains { $0.contains("loader error") })
     }
 
     @Test func aCompleteRunPasses() {

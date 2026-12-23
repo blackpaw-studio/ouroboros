@@ -32,7 +32,7 @@ let package = Package(
         .library(name: "EditRunKit", targets: ["EditRunKit"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/blackpaw-studio/agentkit-swift", exact: "0.2.1"),
+        .package(url: "https://github.com/blackpaw-studio/agentkit-swift", exact: "0.2.2"),
     ],
     targets: [
         // MARK: Binaries

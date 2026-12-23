@@ -126,7 +126,7 @@ struct ReloadBuilderTests {
 
         let result = await builder(sign: .failure(ReloadMessage("no certificate"))).build(projectID: id)
 
-        #expect(result == .unavailable("sign: no certificate"))
+        #expect(result == .unavailable(AgentUnrunnableBuild.reason("sign: no certificate")))
         #expect(try recordedGood() == before)
         #expect(swaps.get().count == 1)
     }
@@ -135,7 +135,7 @@ struct ReloadBuilderTests {
         let result = await builder(load: .failure(ReloadMessage("dlopen: code signature invalid")))
             .build(projectID: try history.workingCopy.projectID())
 
-        #expect(result == .unavailable("load: dlopen: code signature invalid"))
+        #expect(result == .unavailable(AgentUnrunnableBuild.reason("load: dlopen: code signature invalid")))
         #expect(try candidate() == nil)
         #expect(swaps.get().isEmpty)
     }
